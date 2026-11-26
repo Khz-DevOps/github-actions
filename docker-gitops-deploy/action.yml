@@ -36,8 +36,30 @@ runs:
         if [ -z "$TARGET" ]; then
           TARGET="${{ inputs.image_name }}"
         fi
-        cd DockerInfra/${{ inputs.overlay_dir }}
-        kustomize edit set image ${{ inputs.image_name }}=${TARGET}:${{ inputs.image_tag }}
+        OVERLAY="${{ inputs.overlay_dir }}"
+        OVERLAY="${OVERLAY%/}"
+
+        # Mirror aws-test deploys to the matching azure-test overlay (same tag, same commit)
+        case "$OVERLAY" in
+          */aws-test)          MIRROR="${OVERLAY%/aws-test}/azure-test" ;;
+          */aws-test-edutech)  MIRROR="${OVERLAY%/aws-test-edutech}/azure-test-edutech" ;;
+          *)                   MIRROR="" ;;
+        esac
+
+        DIRS="$OVERLAY"
+        if [ -n "$MIRROR" ]; then
+          if [ -f "DockerInfra/$MIRROR/kustomization.yaml" ]; then
+            DIRS="$DIRS $MIRROR"
+          else
+            echo "::warning::Mirror overlay $MIRROR not found, updating $OVERLAY only"
+          fi
+        fi
+
+        for d in $DIRS; do
+          echo "Setting ${{ inputs.image_name }}=${TARGET}:${{ inputs.image_tag }} in $d"
+          (cd "DockerInfra/$d" && kustomize edit set image ${{ inputs.image_name }}=${TARGET}:${{ inputs.image_tag }})
+        done
+        echo "DEPLOY_DIRS=$DIRS" >> "$GITHUB_ENV"
 
     - name: Commit and push
       shell: bash
@@ -45,9 +67,12 @@ runs:
         cd DockerInfra
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git config user.name "github-actions[bot]"
-        git add ${{ inputs.overlay_dir }}/kustomization.yaml
+        for d in $DEPLOY_DIRS; do
+          git add "$d/kustomization.yaml"
+        done
         git diff --staged --quiet && echo "No changes to commit" && exit 0
-        git commit -m "deploy: ${{ inputs.image_name }} → ${{ inputs.overlay_dir }} → ${{ inputs.image_tag }}"
+        TARGETS=$(echo $DEPLOY_DIRS | sed 's#k8s/overlays/##g; s# # + #g')
+        git commit -m "deploy: ${{ inputs.image_name }} → ${TARGETS} → ${{ inputs.image_tag }}"
         for i in 1 2 3; do
           git push && break
           echo "Push attempt $i failed, rebasing..."
