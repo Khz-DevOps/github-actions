@@ -24,7 +24,7 @@ inputs:
 
   image_name:
     required: true
-    description: "Full image name used in kustomization (e.g. cr.alkhwarizmi.online/paymentservice)"
+    description: "Full image name used in kustomization (e.g. cr.alkhwarizmi.pro/paymentservice)"
 
   target_image_name:
     required: false

@@ -10,7 +10,7 @@ inputs:
     required: true
   registry:
     description: "Container registry host"
-    default: cr.alkhwarizmi.online
+    default: cr.alkhwarizmi.pro
   username:
     description: "Registry username"
     required: true

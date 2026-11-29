@@ -32,7 +32,7 @@ inputs:
     required: true
   registry:
     description: "Container registry host"
-    default: cr.alkhwarizmi.online
+    default: cr.alkhwarizmi.pro
 
 runs:
   using: "composite"
@@ -162,7 +162,7 @@ runs:
         while IFS=$'\t' read -r compose image; do
           [ -n "$image" ] || continue
 
-          # cr.alkhwarizmi.online/chatbotservice:master-a1b2c3d -> chatbotservice
+          # cr.alkhwarizmi.pro/chatbotservice:master-a1b2c3d -> chatbotservice
           # Test the prefix BEFORE stripping the tag: afterwards the value has
           # changed for every image, so a "did the registry match?" comparison
           # against $image would always pass and third-party images (postgres,
